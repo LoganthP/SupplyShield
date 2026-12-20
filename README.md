@@ -31,8 +31,6 @@
 <img src="https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white" alt="Vitest"/>
 <img src="https://img.shields.io/badge/Playwright-2EAD33?style=for-the-badge&logo=playwright&logoColor=white" alt="Playwright"/>
 <img src="https://img.shields.io/badge/axe--core-WCAG_2_AA-663399?style=for-the-badge" alt="axe-core WCAG 2 AA"/>
-<img src="https://img.shields.io/github/last-commit/LoganthP/SupplyShield?style=for-the-badge&color=0B7A62" alt="Last commit"/>
-<img src="https://img.shields.io/github/stars/LoganthP/SupplyShield?style=for-the-badge&color=6CE0B9" alt="Stars"/>
 
 <br/><br/>
 
@@ -808,9 +806,6 @@ License policy results are configurable review rules, **not legal advice**. Scan
 **SupplyShield** · Know every dependency. Secure every release.
 
 Made by [Loganth P](https://github.com/LoganthP)
-
-<a href="https://github.com/LoganthP"><img src="https://img.shields.io/badge/GitHub-LoganthP-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub"/></a>
-<a href="https://www.linkedin.com/in/loganth-p-158667280/"><img src="https://img.shields.io/badge/LinkedIn-Loganth_P-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn"/></a>
 
 <sub>If SupplyShield helped you understand your dependencies, a ⭐ on the repo is much appreciated.</sub>
 
