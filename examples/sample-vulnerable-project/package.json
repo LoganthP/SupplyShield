@@ -1,0 +1,12 @@
+{
+  "name": "supplyshield-test-fixture",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Controlled test fixture with pinned older dependencies for real SCA integration testing",
+  "license": "MIT",
+  "dependencies": {
+    "lodash": "4.17.15",
+    "minimist": "1.2.5",
+    "axios": "0.21.1"
+  }
+}

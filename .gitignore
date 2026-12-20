@@ -1,0 +1,27 @@
+# Environment & secrets
+.env
+*.local
+*.pem
+*.key
+
+# Build artifacts
+frontend/dist/
+frontend/node_modules/
+backend/bin/
+backend/tmp/
+*.exe
+
+# Local data & workspaces
+data/
+workspaces/
+artifacts/
+coverage/
+*.out
+playwright-report/
+test-results/
+
+# OS & editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

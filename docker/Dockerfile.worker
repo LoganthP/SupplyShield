@@ -1,0 +1,63 @@
+# Go build stage
+FROM golang:1.24-bookworm AS builder
+WORKDIR /src
+COPY backend/go.mod ./
+COPY backend/ ./
+RUN go mod tidy && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /out/supplyshield-worker ./cmd/worker
+
+# Runtime stage with pinned real scanning engines
+FROM python:3.11-slim-bookworm
+
+# Pinned, verified scanner tool versions
+ARG OSV_SCANNER_VERSION=v2.8.0
+ARG SYFT_VERSION=1.58.0
+ARG SYFT_SHA256=8bf6b1b9f1cd0b9eaca595f8f4b45f5d2815850a5b0f78d31fac0023772d24e8
+ARG SCANCODE_VERSION=33.0.0
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates \
+      curl \
+      tar \
+      libmagic1 \
+      libgomp1 \
+      libbz2-1.0 \
+      zlib1g \
+      tzdata \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install pinned OSV-Scanner binary
+RUN curl -fsSL -o /usr/local/bin/osv-scanner \
+      "https://github.com/google/osv-scanner/releases/download/${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64" \
+    && chmod 0755 /usr/local/bin/osv-scanner \
+    && /usr/local/bin/osv-scanner --version
+
+# Install pinned Anchore Syft binary with SHA-256 verification
+RUN curl -fsSL -o /tmp/syft.tar.gz \
+      "https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}/syft_${SYFT_VERSION}_linux_amd64.tar.gz" \
+    && echo "${SYFT_SHA256}  /tmp/syft.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/syft.tar.gz -C /usr/local/bin syft \
+    && rm -f /tmp/syft.tar.gz \
+    && chmod 0755 /usr/local/bin/syft \
+    && /usr/local/bin/syft version
+
+# Install pinned ScanCode Toolkit in isolated venv
+RUN python3 -m venv /opt/scancode-venv \
+    && /opt/scancode-venv/bin/pip install --no-cache-dir --upgrade pip \
+    && /opt/scancode-venv/bin/pip install --no-cache-dir "scancode-toolkit==${SCANCODE_VERSION}" \
+    && /opt/scancode-venv/bin/scancode --version
+
+# Create non-root runtime user and pre-create writable dirs
+RUN groupadd -g 10001 supplyshield \
+    && useradd -u 10001 -g supplyshield -m -s /usr/sbin/nologin supplyshield \
+    && mkdir -p /var/lib/supplyshield/workspaces /var/lib/supplyshield/artifacts \
+    && chown -R supplyshield:supplyshield /var/lib/supplyshield /opt/scancode-venv
+
+COPY --from=builder /out/supplyshield-worker /usr/local/bin/supplyshield-worker
+
+USER supplyshield
+ENV HOME=/home/supplyshield \
+    OSV_SCANNER_BIN=/usr/local/bin/osv-scanner \
+    SYFT_BIN=/usr/local/bin/syft \
+    SCANCODE_BIN=/opt/scancode-venv/bin/scancode
+
+ENTRYPOINT ["/usr/local/bin/supplyshield-worker"]

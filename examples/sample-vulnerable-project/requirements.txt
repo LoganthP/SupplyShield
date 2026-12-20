@@ -1,0 +1,5 @@
+# Controlled test fixture dependencies (never installed automatically)
+Flask==2.0.1
+requests==2.25.1
+urllib3==1.26.4
+Jinja2==2.11.3

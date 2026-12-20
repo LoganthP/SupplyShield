@@ -1,0 +1,20 @@
+# Build stage
+FROM golang:1.24-bookworm AS builder
+WORKDIR /src
+COPY backend/go.mod ./
+COPY backend/ ./
+RUN go mod tidy && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /out/supplyshield-api ./cmd/api
+
+# Runtime stage (minimal, non-root)
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates tzdata \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd -g 10001 supplyshield \
+    && useradd -u 10001 -g supplyshield -m -s /usr/sbin/nologin supplyshield \
+    && mkdir -p /var/lib/supplyshield/workspaces /var/lib/supplyshield/artifacts \
+    && chown -R supplyshield:supplyshield /var/lib/supplyshield
+
+COPY --from=builder /out/supplyshield-api /usr/local/bin/supplyshield-api
+USER supplyshield
+EXPOSE 8080
+ENTRYPOINT ["/usr/local/bin/supplyshield-api"]
