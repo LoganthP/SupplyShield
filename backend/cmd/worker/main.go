@@ -28,7 +28,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	pool, err := database.Connect(ctx, cfg.DatabaseURL, logger)
+	pool, err := database.ConnectWithOptions(ctx, cfg.DatabaseURL, cfg.DBMaxConns, cfg.DBMinConns, logger)
 	if err != nil {
 		logger.Error("database connection failed", "error", err)
 		os.Exit(1)
@@ -40,10 +40,26 @@ func main() {
 		os.Exit(1)
 	}
 
-	store, err := storage.New(cfg.ArtifactRoot, cfg.WorkspaceRoot)
+	store, err := storage.NewWithBackend(storage.BackendConfig{
+		Backend:       cfg.StorageBackend,
+		ArtifactRoot:  cfg.ArtifactRoot,
+		WorkspaceRoot: cfg.WorkspaceRoot,
+		R2: storage.R2Config{
+			AccountID:       cfg.R2AccountID,
+			AccessKeyID:     cfg.R2AccessKeyID,
+			SecretAccessKey: cfg.R2SecretAccessKey,
+			Bucket:          cfg.R2Bucket,
+			Endpoint:        cfg.R2Endpoint,
+			PublicBaseURL:   cfg.R2PublicBaseURL,
+			Prefix:          cfg.R2Prefix,
+		},
+	})
 	if err != nil {
 		logger.Error("storage initialization failed", "error", err)
 		os.Exit(1)
+	}
+	if cleaned := store.CleanupExpiredWorkspaces(2 * time.Hour); cleaned > 0 {
+		logger.Info("cleaned stale ephemeral scan workspaces", "count", cleaned)
 	}
 
 	hostname, _ := os.Hostname()

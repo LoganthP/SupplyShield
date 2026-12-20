@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"net/url"
 	"sort"
 	"strings"
 	"time"
@@ -14,36 +15,68 @@ import (
 )
 
 func Connect(ctx context.Context, databaseURL string, logger *slog.Logger) (*pgxpool.Pool, error) {
+	return ConnectWithOptions(ctx, databaseURL, 20, 2, logger)
+}
+
+func ConnectWithOptions(ctx context.Context, databaseURL string, maxConns, minConns int32, logger *slog.Logger) (*pgxpool.Pool, error) {
 	cfg, err := pgxpool.ParseConfig(databaseURL)
 	if err != nil {
-		return nil, fmt.Errorf("parse database url: %w", err)
+		return nil, fmt.Errorf("parse database url (verify DATABASE_URL format)")
 	}
-	cfg.MaxConns = 20
-	cfg.MinConns = 2
+	if maxConns < 1 {
+		maxConns = 10
+	}
+	if minConns < 0 || minConns > maxConns {
+		minConns = 0
+	}
+	cfg.MaxConns = maxConns
+	cfg.MinConns = minConns
 	cfg.MaxConnLifetime = 30 * time.Minute
 	cfg.MaxConnIdleTime = 5 * time.Minute
+	cfg.HealthCheckPeriod = 30 * time.Second
+
+	diag := sanitizeDBInfo(databaseURL)
 
 	var pool *pgxpool.Pool
 	for attempt := 1; attempt <= 15; attempt++ {
 		pool, err = pgxpool.NewWithConfig(ctx, cfg)
 		if err == nil {
-			pingCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+			pingCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 			err = pool.Ping(pingCtx)
 			cancel()
 			if err == nil {
-				logger.Info("connected to PostgreSQL database")
+				logger.Info("connected to PostgreSQL database", "host", diag["host"], "database", diag["database"], "sslmode", diag["sslmode"], "max_conns", maxConns)
 				return pool, nil
 			}
 			pool.Close()
 		}
-		logger.Warn("waiting for PostgreSQL readiness", "attempt", attempt, "error", err.Error())
+		logger.Warn("waiting for PostgreSQL readiness", "attempt", attempt, "host", diag["host"], "sslmode", diag["sslmode"])
 		select {
 		case <-ctx.Done():
 			return nil, ctx.Err()
 		case <-time.After(2 * time.Second):
 		}
 	}
-	return nil, fmt.Errorf("could not connect to database: %w", err)
+	return nil, fmt.Errorf("could not connect to PostgreSQL host=%s db=%s sslmode=%s", diag["host"], diag["database"], diag["sslmode"])
+}
+
+// sanitizeDBInfo extracts safe diagnostics without exposing passwords or query tokens.
+func sanitizeDBInfo(raw string) map[string]string {
+	info := map[string]string{"host": "unknown", "database": "unknown", "sslmode": "default"}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return info
+	}
+	if u.Host != "" {
+		info["host"] = u.Host
+	}
+	if db := strings.TrimPrefix(u.Path, "/"); db != "" {
+		info["database"] = db
+	}
+	if sm := u.Query().Get("sslmode"); sm != "" {
+		info["sslmode"] = sm
+	}
+	return info
 }
 
 func Migrate(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger) error {

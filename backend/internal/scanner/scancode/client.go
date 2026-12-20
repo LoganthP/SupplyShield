@@ -306,6 +306,8 @@ func (c *Client) ScanDirectory(ctx context.Context, workspaceDir, tempOutDir str
 		outPath := filepath.Join(tempOutDir, fmt.Sprintf("scancode-batch-%d.json", bi+1))
 		batchDir := filepath.Join(tempOutDir, fmt.Sprintf("scancode-stage-%d", bi+1))
 		if serr := stageBatchDir(batch, batchDir); serr != nil {
+			hbCancel()
+			<-hbDone
 			_ = os.RemoveAll(batchDir)
 			return nil, fmt.Errorf("stage scancode batch: %w", serr)
 		}

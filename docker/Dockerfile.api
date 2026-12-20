@@ -1,9 +1,10 @@
 # Build stage
 FROM golang:1.24-bookworm AS builder
 WORKDIR /src
-COPY backend/go.mod ./
+COPY backend/go.mod backend/go.sum ./
+RUN go mod download
 COPY backend/ ./
-RUN go mod tidy && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /out/supplyshield-api ./cmd/api
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags netgo -trimpath -ldflags="-s -w" -o /out/supplyshield-api ./cmd/api
 
 # Runtime stage (minimal, non-root)
 FROM debian:bookworm-slim
@@ -11,10 +12,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
     && rm -rf /var/lib/apt/lists/* \
     && groupadd -g 10001 supplyshield \
     && useradd -u 10001 -g supplyshield -m -s /usr/sbin/nologin supplyshield \
-    && mkdir -p /var/lib/supplyshield/workspaces /var/lib/supplyshield/artifacts \
-    && chown -R supplyshield:supplyshield /var/lib/supplyshield
+    && mkdir -p /var/lib/supplyshield/workspaces /var/lib/supplyshield/artifacts /tmp/supplyshield/workspaces /tmp/supplyshield/artifacts \
+    && chown -R supplyshield:supplyshield /var/lib/supplyshield /tmp/supplyshield
 
 COPY --from=builder /out/supplyshield-api /usr/local/bin/supplyshield-api
 USER supplyshield
+ENV PORT=8080
 EXPOSE 8080
+HEALTHCHECK --interval=15s --timeout=3s --start-period=15s --retries=3 \
+  CMD timeout 3 bash -c "</dev/tcp/127.0.0.1/${PORT:-8080}" || exit 1
 ENTRYPOINT ["/usr/local/bin/supplyshield-api"]

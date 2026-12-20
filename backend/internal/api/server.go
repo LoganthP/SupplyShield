@@ -61,14 +61,16 @@ func (s *Server) buildRouter() *chi.Mux {
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   s.cfg.CORSAllowedOrigins,
 		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
-		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-Request-ID"},
+		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-Request-ID", "X-Upload-ID"},
 		ExposedHeaders:   []string{"Content-Disposition"},
 		AllowCredentials: false,
 		MaxAge:           300,
 	}))
 	r.Use(NewRateLimiter(s.cfg.RateLimitPerMinute).Middleware)
+	r.Use(OperatorAccessWithOrigins(s.cfg.CORSAllowedOrigins))
 
-	r.Use(OperatorAccess)
+	r.Get("/healthz", s.handleHealthz)
+	r.Get("/readyz", s.handleReadyz)
 	r.Route("/api", func(r chi.Router) {
 		r.Get("/health", s.handleHealth)
 		r.Get("/openapi.json", s.handleOpenAPI)
@@ -118,12 +120,45 @@ func (s *Server) buildRouter() *chi.Mux {
 	return r
 }
 
+func (s *Server) handleHealthz(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{
+		"status":    "ok",
+		"service":   "supplyshield-api",
+		"scan_mode": s.cfg.ScanMode,
+		"timestamp": time.Now().UTC().Format(time.RFC3339),
+	})
+}
+
+func (s *Server) handleReadyz(w http.ResponseWriter, r *http.Request) {
+	dbOK := s.pool.Ping(r.Context()) == nil
+	storageErr := s.store.CheckReady(r.Context())
+	storageOK := storageErr == nil
+
+	status := http.StatusOK
+	state := "ready"
+	if !dbOK || !storageOK {
+		status = http.StatusServiceUnavailable
+		state = "not_ready"
+	}
+	writeJSON(w, status, map[string]any{
+		"status":          state,
+		"service":         "supplyshield-api",
+		"database":        dbOK,
+		"storage":         storageOK,
+		"storage_backend": s.store.BackendName(),
+		"scan_mode":       s.cfg.ScanMode,
+		"embedded_worker": s.cfg.EmbeddedWorker,
+		"timestamp":       time.Now().UTC().Format(time.RFC3339),
+	})
+}
+
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	dbOK := false
 	err := s.pool.Ping(r.Context())
 	if err == nil {
 		dbOK = true
 	}
+	storageOK := s.store.CheckReady(r.Context()) == nil
 	var workerHeartbeat *time.Time
 	_ = s.pool.QueryRow(r.Context(), `SELECT MAX(heartbeat_at) FROM scan_jobs WHERE status = 'running'`).Scan(&workerHeartbeat)
 	var queuedJobs int
@@ -131,7 +166,7 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 
 	status := http.StatusOK
 	state := "healthy"
-	if !dbOK {
+	if !dbOK || !storageOK {
 		status = http.StatusServiceUnavailable
 		state = "degraded"
 	}
@@ -139,6 +174,10 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 		"status":                state,
 		"service":               "supplyshield-api",
 		"database":              dbOK,
+		"storage":               storageOK,
+		"storage_backend":       s.store.BackendName(),
+		"scan_mode":             s.cfg.ScanMode,
+		"embedded_worker":       s.cfg.EmbeddedWorker,
 		"queued_jobs":           queuedJobs,
 		"last_worker_heartbeat": workerHeartbeat,
 		"timestamp":             time.Now().UTC().Format(time.RFC3339),

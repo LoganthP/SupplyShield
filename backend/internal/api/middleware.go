@@ -77,8 +77,8 @@ func (rl *RateLimiter) Allow(ip string) bool {
 
 func (rl *RateLimiter) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Do not rate-limit health checks or SSE reconnects aggressively
-		if r.URL.Path == "/api/health" {
+		// Do not rate-limit health/readiness checks
+		if r.URL.Path == "/api/health" || r.URL.Path == "/healthz" || r.URL.Path == "/readyz" {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -119,26 +119,47 @@ func writeError(w http.ResponseWriter, status int, msg string) {
 
 // Single-operator access for private deployments. Terminate TLS at the proxy.
 func OperatorAccess(next http.Handler) http.Handler {
+	return OperatorAccessWithOrigins(nil)(next)
+}
+
+// OperatorAccessWithOrigins allows same-host requests plus explicitly configured
+// frontend origins (required when Render Static Site calls Render Web Service).
+func OperatorAccessWithOrigins(allowedOrigins []string) func(http.Handler) http.Handler {
 	password := os.Getenv("SUPPLYSHIELD_PASSWORD")
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != "GET" && r.Method != "HEAD" && r.Method != "OPTIONS" {
-			if value := r.Header.Get("Origin"); value != "" {
-				origin, err := url.Parse(value)
-				if err != nil || !strings.EqualFold(origin.Host, r.Host) {
-					writeError(w, http.StatusForbidden, "Cross-origin changes are disabled.")
+	allowed := make(map[string]bool, len(allowedOrigins))
+	for _, o := range allowedOrigins {
+		norm := strings.ToLower(strings.TrimRight(strings.TrimSpace(o), "/"))
+		if norm != "" {
+			allowed[norm] = true
+		}
+	}
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/healthz" || r.URL.Path == "/readyz" {
+				next.ServeHTTP(w, r)
+				return
+			}
+			if r.Method != "GET" && r.Method != "HEAD" && r.Method != "OPTIONS" {
+				if value := r.Header.Get("Origin"); value != "" {
+					norm := strings.ToLower(strings.TrimRight(strings.TrimSpace(value), "/"))
+					origin, err := url.Parse(value)
+					sameHost := err == nil && strings.EqualFold(origin.Host, r.Host)
+					if !sameHost && !allowed[norm] {
+						writeError(w, http.StatusForbidden, "Cross-origin changes are disabled.")
+						return
+					}
+				}
+			}
+			if password != "" && r.Method != "OPTIONS" {
+				user, pass, ok := r.BasicAuth()
+				if !ok || user != "operator" || subtle.ConstantTimeCompare([]byte(pass), []byte(password)) != 1 {
+					w.Header().Set("WWW-Authenticate", `Basic realm="SupplyShield", charset="UTF-8"`)
+					writeError(w, http.StatusUnauthorized, "Operator sign-in required.")
 					return
 				}
 			}
-		}
-		if password != "" && r.Method != "OPTIONS" {
-			user, pass, ok := r.BasicAuth()
-			if !ok || user != "operator" || subtle.ConstantTimeCompare([]byte(pass), []byte(password)) != 1 {
-				w.Header().Set("WWW-Authenticate", `Basic realm="SupplyShield", charset="UTF-8"`)
-				writeError(w, http.StatusUnauthorized, "Operator sign-in required.")
-				return
-			}
-		}
-		w.Header().Set("Cache-Control", "no-store")
-		next.ServeHTTP(w, r)
-	})
+			w.Header().Set("Cache-Control", "no-store")
+			next.ServeHTTP(w, r)
+		})
+	}
 }

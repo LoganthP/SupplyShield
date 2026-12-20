@@ -187,9 +187,9 @@ func (o *Orchestrator) RunScan(ctx context.Context, scanID string) (string, erro
 			o.failScan(ctx, scanID, "preparing_workspace", err.Error(), started)
 			return "failed", err
 		}
-		fullZip, zerr := o.store.SafeArtifactPath(*artifactPath)
+		fullZip, zerr := o.store.DownloadToFile(prepCtx, *artifactPath, filepath.Join(workspace, "archive.zip"))
 		if zerr != nil {
-			o.failScan(ctx, scanID, "preparing_workspace", "Invalid stored archive path", started)
+			o.failScan(ctx, scanID, "preparing_workspace", "Failed to retrieve uploaded archive from storage.", started)
 			return "failed", zerr
 		}
 		files, bytesCount, eerr := ExtractZipSafely(fullZip, srcDir, limits)
@@ -312,6 +312,39 @@ func (o *Orchestrator) RunScan(ctx context.Context, scanID string) (string, erro
 			}
 			o.emitEvent(ctx, scanID, "generating_sbom", "info", fmt.Sprintf("Parsed %d components and %d relationships from imported SBOM", len(comps), len(rels)), nil)
 		}
+	} else if o.cfg.ScanMode == "lite" && (opts.SBOMGeneration || opts.DependencyGraph || opts.VulnerabilityAnalysis) {
+		scannerVersions["syft"] = "unavailable (free-tier lite mode)"
+		scannerVersions["supplyshield-lite"] = LiteScannerVersion
+		inv, lerr := BuildLiteInventory(srcDir, opts.IncludeDevDeps)
+		if lerr != nil {
+			addWarn("generating_sbom", "Lite manifest parsing failed.")
+		} else {
+			components = inv.Components
+			relationships = inv.Relationships
+			for _, w := range inv.Warnings {
+				addWarn("generating_sbom", w)
+			}
+			addWarn("generating_sbom", "Running in free-tier lite mode: pure-Go manifest parsing generated CycloneDX 1.6 SBOM. Full Anchore Syft analysis (including SPDX export) requires the full worker deployment.")
+			cdxRel := fmt.Sprintf("scans/%s/sbom.cdx.json", scanID)
+			if savedRel, hash, sz, werr := o.store.SaveArtifact(cdxRel, inv.CycloneDXBytes); werr == nil {
+				meta := models.SBOMMeta{
+					ScanID:            scanID,
+					Format:            "cyclonedx-json",
+					SpecVersion:       "1.6",
+					ToolName:          "supplyshield-lite",
+					ToolVersion:       LiteScannerVersion,
+					ComponentCount:    len(inv.Components),
+					RelationshipCount: len(inv.Relationships),
+					ContentHash:       hash,
+					SizeBytes:         sz,
+					ValidationStatus:  "valid",
+					ValidationNotes:   []string{"Generated via pure-Go manifest/lockfile parser in free-tier lite mode."},
+				}
+				o.insertSBOMRecord(ctx, meta, savedRel)
+				sbomRecords = append(sbomRecords, meta)
+			}
+			o.emitEvent(ctx, scanID, "generating_sbom", "info", fmt.Sprintf("Lite parser discovered %d components and %d relationships from manifests/lockfiles", len(components), len(relationships)), nil)
+		}
 	} else if opts.SBOMGeneration || opts.DependencyGraph {
 		syftCtx, syftCancel := context.WithTimeout(ctx, o.cfg.SyftTimeout)
 		syftOut, serr := o.syftCli.ScanDirectory(syftCtx, srcDir, outDir)
@@ -399,7 +432,31 @@ func (o *Orchestrator) RunScan(ctx context.Context, scanID string) (string, erro
 	} else if opts.VulnerabilityAnalysis {
 		osvCtx, osvCancel := context.WithTimeout(ctx, o.cfg.OSVStageTimeout)
 		var oerr error
-		if sourceType == "sbom" && sbomInputPath != "" {
+		if o.cfg.ScanMode == "lite" {
+			o.emitEvent(ctx, scanID, "analyzing_vulnerabilities", "info", "Querying live OSV.dev API (/v1/querybatch) in free-tier lite mode (OSV-Scanner binary not required).", nil)
+			osvResult, oerr = o.osvCli.QueryBatch(osvCtx, components)
+			if osvResult != nil && oerr == nil {
+				osvResult.Version = "osv.dev-api (lite mode)"
+				for _, c := range components {
+					mp := ""
+					if c.ManifestPath != nil {
+						mp = *c.ManifestPath
+					}
+					purl := ""
+					if c.PURL != nil {
+						purl = *c.PURL
+					}
+					osvResult.Packages = append(osvResult.Packages, osv.ScanPackage{
+						Name:      c.Name,
+						Version:   c.Version,
+						Ecosystem: c.Ecosystem,
+						PURL:      purl,
+						Manifest:  mp,
+						IsDev:     c.IsDev,
+					})
+				}
+			}
+		} else if sourceType == "sbom" && sbomInputPath != "" {
 			osvResult, oerr = o.osvCli.ScanSBOM(osvCtx, sbomInputPath, opts.IncludeDevDeps)
 			if oerr != nil {
 				addWarn("analyzing_vulnerabilities", "OSV-Scanner CLI SBOM scan failed; attempting direct OSV.dev querybatch lookup.")
@@ -437,7 +494,13 @@ func (o *Orchestrator) RunScan(ctx context.Context, scanID string) (string, erro
 	o.setStage(ctx, scanID, "inspecting_licenses", "Detecting licenses and copyright notices with ScanCode Toolkit")
 	var scanCodeRes *scancode.Result
 	licenseStageStatus := "completed"
-	if opts.LicenseAnalysis && sourceType != "sbom" {
+	if o.cfg.ScanMode == "lite" && opts.LicenseAnalysis && sourceType != "sbom" {
+		licenseStageStatus = "skipped"
+		scannerVersions["scancode"] = "unavailable (free-tier lite mode)"
+		stageProgress["license_stage_status"] = licenseStageStatus
+		addWarn("inspecting_licenses", "File-level ScanCode Toolkit detection is unavailable in free-tier lite mode. Declared manifest licenses are preserved where present; unrecognized packages are marked unknown/uninspected.")
+		o.emitEvent(ctx, scanID, "inspecting_licenses", "info", "ScanCode skipped in free-tier lite mode; upgrade to the full worker deployment for file-level license & copyright scanning.", nil)
+	} else if opts.LicenseAnalysis && sourceType != "sbom" {
 		scCtx, scCancel := context.WithTimeout(ctx, o.cfg.ScanCodeTimeout)
 		// Watch cancel_requested mid-batch so ScanCode process group terminates promptly
 		cancelWatchDone := make(chan struct{})

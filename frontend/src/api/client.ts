@@ -14,7 +14,14 @@ import type {
   VulnerabilityFinding,
 } from '@/types';
 
-const API_BASE = '/api';
+// Supports same-origin "/api" (Docker/Nginx proxy) and full cross-origin backend URLs
+// (e.g. VITE_API_BASE_URL=https://supplyshield-api.onrender.com/api on Render Static Site).
+const RAW_API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').trim().replace(/\/+$/, '');
+export const API_BASE = RAW_API_BASE.endsWith('/api') ? RAW_API_BASE : `${RAW_API_BASE}/api`;
+export function apiUrl(path: string): string {
+  const clean = path.startsWith('/api/') ? path.slice(4) : path.startsWith('/') ? path : `/${path}`;
+  return `${API_BASE}${clean}`;
+}
 const DEFAULT_TIMEOUT_MS = 30_000;
 const RETRYABLE_STATUSES = new Set([502, 503, 504]);
 
@@ -99,10 +106,11 @@ async function request<T>(path: string, init?: RequestInit, timeoutMs = DEFAULT_
 }
 
 export async function downloadArtifact(url: string, fallbackName: string): Promise<void> {
+  const resolved = /^https?:\/\//i.test(url) ? url : apiUrl(url);
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), 60_000);
   try {
-    const res = await fetch(url, { signal: controller.signal });
+    const res = await fetch(resolved, { signal: controller.signal });
     if (!res.ok) {
       let msg = friendlyStatusError(res.status);
       try {

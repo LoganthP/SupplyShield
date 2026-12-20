@@ -18,7 +18,7 @@ import {
   Terminal,
   XCircle,
 } from 'lucide-react';
-import { api } from '@/api/client';
+import { api, apiUrl } from '@/api/client';
 import type { ScanEvent } from '@/types';
 import { Badge, Button, Card, Skeleton } from '@/components/ui/primitives';
 import { useToast } from '@/components/ui/Toast';
@@ -104,7 +104,7 @@ export function ScanDetailPage() {
     refreshLogs();
 
     try {
-      es = new EventSource(`/api/scans/${id}/events`);
+      es = new EventSource(apiUrl(`/scans/${id}/events`));
       es.addEventListener('scan_event', (ev) => {
         try {
           const parsed = JSON.parse((ev as MessageEvent).data) as ScanEvent;

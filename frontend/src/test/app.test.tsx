@@ -9,6 +9,8 @@ import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { LandingPage } from '@/features/landing/LandingPage';
 
 vi.mock('@/api/client', () => ({
+  apiUrl: (path: string) => `/api${path.startsWith('/') ? path : `/${path}`}`,
+  downloadArtifact: vi.fn(),
   api: {
     listScans: vi.fn().mockResolvedValue({ scans: [] }),
     listProjects: vi.fn().mockResolvedValue({ projects: [] }),
@@ -31,7 +33,6 @@ vi.mock('@/api/client', () => ({
     dependencies: vi.fn().mockResolvedValue({ scan_id: '', components: [], edges: [] }),
     uploadLimits: vi.fn().mockResolvedValue({ zip: 134217728, sbom: 52428800, part: 20971520, extracted: 209715200 }),
   },
-  downloadArtifact: vi.fn(),
 }));
 
 describe('SupplyShield UI', () => {
