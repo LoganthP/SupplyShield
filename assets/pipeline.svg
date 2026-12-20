@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 180" width="1200" height="180" role="img" aria-label="Scan pipeline: Queued, Prepare, Detect, SBOM, Vulnerabilities, Licenses, Normalize, Report">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#071B18"/><stop offset="1" stop-color="#103931"/></linearGradient>
+  </defs>
+  <rect width="1200" height="180" rx="18" fill="url(#bg)"/>
+  <text x="24" y="30" font-family="Consolas, monospace" font-size="13" letter-spacing="3" fill="#6CE0B9">DURABLE SCAN PIPELINE</text>
+  <path d="M75 78 H1125" stroke="#6CE0B9" stroke-opacity="0.25" stroke-width="3"/>
+  <path d="M75 78 H1125" stroke="#6CE0B9" stroke-width="3" stroke-dasharray="10 14"><animate attributeName="stroke-dashoffset" values="48;0" dur="1.2s" repeatCount="indefinite"/></path>
+<g>
+  <circle cx="75.0" cy="78" r="24" fill="#0F3A32" stroke="#6CE0B9" stroke-width="2"/>
+  <circle cx="75.0" cy="78" r="24" fill="#6CE0B9" opacity="0.18"><animate attributeName="opacity" values="0.6;0.18;0.18" keyTimes="0;0.08;1" dur="9.6s" repeatCount="indefinite"/><animate attributeName="r" values="30;24;24" keyTimes="0;0.08;1" dur="9.6s" repeatCount="indefinite"/></circle>
+  <text x="75.0" y="84" text-anchor="middle" font-family="Consolas, monospace" font-size="16" font-weight="700" fill="#F2FFF9">01</text>
+  <text x="75.0" y="130" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#E7F5EE">Queued</text>
+  <text x="75.0" y="152" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#8FB8AA">persist job</text>
+</g>
+<g>
+  <circle cx="225.0" cy="78" r="24" fill="#0F3A32" stroke="#6CE0B9" stroke-width="2"/>
+  <circle cx="225.0" cy="78" r="24" fill="#6CE0B9" opacity="0.18"><animate attributeName="opacity" values="0.18;0.18;0.6;0.18;0.18" keyTimes="0;0.079;0.129;0.209;1" dur="9.6s" repeatCount="indefinite"/><animate attributeName="r" values="24;24;30;24;24" keyTimes="0;0.079;0.129;0.209;1" dur="9.6s" repeatCount="indefinite"/></circle>
+  <text x="225.0" y="84" text-anchor="middle" font-family="Consolas, monospace" font-size="16" font-weight="700" fill="#F2FFF9">02</text>
+  <text x="225.0" y="130" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#E7F5EE">Prepare</text>
+  <text x="225.0" y="152" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#8FB8AA">isolated workspace</text>
+</g>
+<g>
+  <circle cx="375.0" cy="78" r="24" fill="#0F3A32" stroke="#6CE0B9" stroke-width="2"/>
+  <circle cx="375.0" cy="78" r="24" fill="#6CE0B9" opacity="0.18"><animate attributeName="opacity" values="0.18;0.18;0.6;0.18;0.18" keyTimes="0;0.207;0.257;0.337;1" dur="9.6s" repeatCount="indefinite"/><animate attributeName="r" values="24;24;30;24;24" keyTimes="0;0.207;0.257;0.337;1" dur="9.6s" repeatCount="indefinite"/></circle>
+  <text x="375.0" y="84" text-anchor="middle" font-family="Consolas, monospace" font-size="16" font-weight="700" fill="#F2FFF9">03</text>
+  <text x="375.0" y="130" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#E7F5EE">Detect</text>
+  <text x="375.0" y="152" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#8FB8AA">ecosystems</text>
+</g>
+<g>
+  <circle cx="525.0" cy="78" r="24" fill="#0F3A32" stroke="#6CE0B9" stroke-width="2"/>
+  <circle cx="525.0" cy="78" r="24" fill="#6CE0B9" opacity="0.18"><animate attributeName="opacity" values="0.18;0.18;0.6;0.18;0.18" keyTimes="0;0.336;0.386;0.466;1" dur="9.6s" repeatCount="indefinite"/><animate attributeName="r" values="24;24;30;24;24" keyTimes="0;0.336;0.386;0.466;1" dur="9.6s" repeatCount="indefinite"/></circle>
+  <text x="525.0" y="84" text-anchor="middle" font-family="Consolas, monospace" font-size="16" font-weight="700" fill="#F2FFF9">04</text>
+  <text x="525.0" y="130" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#E7F5EE">SBOM</text>
+  <text x="525.0" y="152" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#8FB8AA">Syft</text>
+</g>
+<g>
+  <circle cx="675.0" cy="78" r="24" fill="#0F3A32" stroke="#6CE0B9" stroke-width="2"/>
+  <circle cx="675.0" cy="78" r="24" fill="#6CE0B9" opacity="0.18"><animate attributeName="opacity" values="0.18;0.18;0.6;0.18;0.18" keyTimes="0;0.464;0.514;0.594;1" dur="9.6s" repeatCount="indefinite"/><animate attributeName="r" values="24;24;30;24;24" keyTimes="0;0.464;0.514;0.594;1" dur="9.6s" repeatCount="indefinite"/></circle>
+  <text x="675.0" y="84" text-anchor="middle" font-family="Consolas, monospace" font-size="16" font-weight="700" fill="#F2FFF9">05</text>
+  <text x="675.0" y="130" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#E7F5EE">Vulns</text>
+  <text x="675.0" y="152" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#8FB8AA">OSV-Scanner</text>
+</g>
+<g>
+  <circle cx="825.0" cy="78" r="24" fill="#0F3A32" stroke="#6CE0B9" stroke-width="2"/>
+  <circle cx="825.0" cy="78" r="24" fill="#6CE0B9" opacity="0.18"><animate attributeName="opacity" values="0.18;0.18;0.6;0.18;0.18" keyTimes="0;0.593;0.643;0.723;1" dur="9.6s" repeatCount="indefinite"/><animate attributeName="r" values="24;24;30;24;24" keyTimes="0;0.593;0.643;0.723;1" dur="9.6s" repeatCount="indefinite"/></circle>
+  <text x="825.0" y="84" text-anchor="middle" font-family="Consolas, monospace" font-size="16" font-weight="700" fill="#F2FFF9">06</text>
+  <text x="825.0" y="130" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#E7F5EE">Licenses</text>
+  <text x="825.0" y="152" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#8FB8AA">ScanCode</text>
+</g>
+<g>
+  <circle cx="975.0" cy="78" r="24" fill="#0F3A32" stroke="#6CE0B9" stroke-width="2"/>
+  <circle cx="975.0" cy="78" r="24" fill="#6CE0B9" opacity="0.18"><animate attributeName="opacity" values="0.18;0.18;0.6;0.18;0.18" keyTimes="0;0.721;0.771;0.851;1" dur="9.6s" repeatCount="indefinite"/><animate attributeName="r" values="24;24;30;24;24" keyTimes="0;0.721;0.771;0.851;1" dur="9.6s" repeatCount="indefinite"/></circle>
+  <text x="975.0" y="84" text-anchor="middle" font-family="Consolas, monospace" font-size="16" font-weight="700" fill="#F2FFF9">07</text>
+  <text x="975.0" y="130" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#E7F5EE">Normalize</text>
+  <text x="975.0" y="152" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#8FB8AA">correlate + score</text>
+</g>
+<g>
+  <circle cx="1125.0" cy="78" r="24" fill="#0F3A32" stroke="#6CE0B9" stroke-width="2"/>
+  <circle cx="1125.0" cy="78" r="24" fill="#6CE0B9" opacity="0.18"><animate attributeName="opacity" values="0.18;0.18;0.6;0.18;0.18" keyTimes="0;0.850;0.900;0.980;1" dur="9.6s" repeatCount="indefinite"/><animate attributeName="r" values="24;24;30;24;24" keyTimes="0;0.850;0.900;0.980;1" dur="9.6s" repeatCount="indefinite"/></circle>
+  <text x="1125.0" y="84" text-anchor="middle" font-family="Consolas, monospace" font-size="16" font-weight="700" fill="#F2FFF9">08</text>
+  <text x="1125.0" y="130" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#E7F5EE">Report</text>
+  <text x="1125.0" y="152" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#8FB8AA">JSON · CSV · HTML</text>
+</g>
+  <circle r="7" fill="#F2FFF9"><animateMotion keyPoints="0;1;1" keyTimes="0;0.9;1" calcMode="linear" path="M75 78 H1125" dur="9.6s" repeatCount="indefinite"/></circle>
+</svg>
